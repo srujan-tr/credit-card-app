@@ -24,20 +24,25 @@ class AuthControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
-    void issuesValidJwtForConfiguredCredentials() throws Exception {
-        var req = new AuthController.TokenRequest("admin", "admin123");
-
-        mockMvc.perform(post("/api/v1/auth/token")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.tokenType").value("Bearer"));
+    void issuesValidJwtForValidUsers() throws Exception {
+        for (var req : new AuthController.TokenRequest[]{
+                new AuthController.TokenRequest("srujan", "srujan123"),
+                new AuthController.TokenRequest("aravind", "aravind123"),
+                new AuthController.TokenRequest("akhil", "akhil123"),
+                new AuthController.TokenRequest("nikhil", "nikhil123")
+        }) {
+            mockMvc.perform(post("/api/v1/auth/token")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(req)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                    .andExpect(jsonPath("$.username").value(req.username()));
+        }
     }
 
     @Test
     void rejectsWrongCredentials() throws Exception {
-        var bad = new AuthController.TokenRequest("admin", "wrong");
+        var bad = new AuthController.TokenRequest("srujan", "wrong");
 
         mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
