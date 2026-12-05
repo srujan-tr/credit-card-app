@@ -1,0 +1,12 @@
+target/
+**/target/
+.idea/
+*.iml
+.vscode/
+.env
+*.log
+*.pid
+.DS_Store
+ca.pem
+*.jks
+*.p12

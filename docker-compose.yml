@@ -1,0 +1,74 @@
+services:
+  postgres-credit-card:
+    image: postgres:16-alpine
+    container_name: zbank-postgres-credit-card
+    environment:
+      POSTGRES_DB: credit_card_db
+      POSTGRES_USER: ${DB_USERNAME:-zbank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zbank_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_credit_card_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-zbank} -d credit_card_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-credit-check:
+    image: postgres:16-alpine
+    container_name: zbank-postgres-credit-check
+    environment:
+      POSTGRES_DB: credit_check_db
+      POSTGRES_USER: ${DB_USERNAME:-zbank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zbank_secret}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_credit_check_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-zbank} -d credit_check_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: zbank-postgres-notification
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: ${DB_USERNAME:-zbank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zbank_secret}
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_notification_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-zbank} -d notification_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-credit-bureau:
+    image: postgres:16-alpine
+    container_name: zbank-postgres-credit-bureau
+    environment:
+      POSTGRES_DB: credit_bureau_db
+      POSTGRES_USER: ${DB_USERNAME:-zbank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zbank_secret}
+    ports:
+      - "5435:5432"
+    volumes:
+      - pg_credit_bureau_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-zbank} -d credit_bureau_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg_credit_card_data:
+  pg_credit_check_data:
+  pg_notification_data:
+  pg_credit_bureau_data:
