@@ -21,6 +21,7 @@
         <module>credit-bureau-service</module>
         <module>credit-check-service</module>
         <module>notification-service</module>
+        <module>credit-card-service</module>
     </modules>
 
     <properties>
