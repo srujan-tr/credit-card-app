@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:credit_check_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    listener:
+      auto-startup: false
+    bootstrap-servers: localhost:9092
+    properties:
+      security.protocol: PLAINTEXT
+      sasl.mechanism:
+      sasl.jaas.config:
+      ssl.truststore.type:
+      ssl.truststore.location:

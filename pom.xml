@@ -19,6 +19,7 @@
     <modules>
         <module>common-contracts</module>
         <module>credit-bureau-service</module>
+        <module>credit-check-service</module>
     </modules>
 
     <properties>
