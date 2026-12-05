@@ -1,0 +1,39 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5434/notification_db}
+    username: ${DB_USERNAME:zbank}
+    password: ${DB_PASSWORD:zbank_secret}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:credit-card-app-iammark-3358.h.aivencloud.com:19964}
+    consumer:
+      group-id: notification-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.zbank.common.events
+    properties:
+      security.protocol: ${KAFKA_SECURITY_PROTOCOL:SASL_SSL}
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-256}
+      sasl.jaas.config: org.apache.kafka.common.security.scram.ScramLoginModule required username="${KAFKA_USERNAME:avnadmin}" password="${KAFKA_PASSWORD:}";
+      ssl.truststore.type: PEM
+      ssl.truststore.location: ${KAFKA_CA_CERT_PATH:/home/sgajula/hackathon/ca.pem}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:ZBankHackathonSuperSecretSigningKey2026MustBeAtLeast32BytesLong!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
