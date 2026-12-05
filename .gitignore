@@ -6,6 +6,7 @@ target/
 .env
 *.log
 *.pid
+logs/
 .DS_Store
 ca.pem
 *.jks
