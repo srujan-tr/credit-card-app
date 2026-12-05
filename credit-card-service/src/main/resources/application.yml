@@ -35,11 +35,12 @@ security:
   jwt:
     secret: ${JWT_SECRET:ZBankHackathonSuperSecretSigningKey2026MustBeAtLeast32BytesLong!}
     ttl-seconds: ${JWT_TTL_SECONDS:3600}
-  encryption:
-    key: ${ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+  auth:
+    username: ${APP_AUTH_USERNAME:admin}
+    password: ${APP_AUTH_PASSWORD:admin123}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health

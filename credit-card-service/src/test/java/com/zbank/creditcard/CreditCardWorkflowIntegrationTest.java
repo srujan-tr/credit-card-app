@@ -4,16 +4,15 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zbank.common.events.CreditCheckRequestedEvent;
 import com.zbank.common.events.CreditScoreResultEvent;
-import com.zbank.common.events.NotificationEvent;
 import com.zbank.common.kafka.KafkaTopics;
 import com.zbank.creditcard.domain.DocumentType;
 import com.zbank.creditcard.domain.EmploymentType;
 import com.zbank.creditcard.dto.CardDtos.ApplyCardRequest;
 import com.zbank.creditcard.dto.CardDtos.FirstTimeLoginRequest;
 import com.zbank.creditcard.dto.CreateApplicationRequest;
+import com.zbank.creditcard.repository.AuditLogRepository;
 import com.zbank.creditcard.service.CreditCardWorkflowService;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,7 +30,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -51,6 +49,9 @@ class CreditCardWorkflowIntegrationTest {
 
     @Autowired
     private CreditCardWorkflowService workflowService;
+
+    @Autowired
+    private AuditLogRepository auditLogRepository;
 
     @MockitoBean
     private KafkaTemplate<String, Object> kafkaTemplate;
@@ -96,54 +97,45 @@ class CreditCardWorkflowIntegrationTest {
 
         verify(kafkaTemplate).send(eq(KafkaTopics.CREDIT_CHECK_REQUESTS), eq(appId.toString()), any(CreditCheckRequestedEvent.class));
 
-        // Simulate credit-check-service publishing score 500 back via Kafka
+        // Simulate credit-check-service returning score 500 via Kafka
         workflowService.handleCreditScoreResult(new CreditScoreResultEvent(
                 appId, appNumber, customerId, "John Doe", "john.lifecycle@example.com", 500, "CALCULATED", Instant.now()));
 
-        // Capture card number and first-time PIN emitted in notification event
-        ArgumentCaptor<Object> notifCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(kafkaTemplate, atLeastOnce()).send(eq(KafkaTopics.NOTIFICATION_EVENTS), eq(appId.toString()), notifCaptor.capture());
-        NotificationEvent issuedNotif = notifCaptor.getAllValues().stream()
-                .filter(NotificationEvent.class::isInstance)
-                .map(NotificationEvent.class::cast)
-                .filter(n -> "CARD_ISSUED".equals(n.eventType()))
-                .findFirst().orElseThrow();
-
-        String cardNumber = extractValue(issuedNotif.message(), "CardNumber");
-        String firstTimePin = extractValue(issuedNotif.message(), "FirstTimePin");
-        assertThat(cardNumber).matches("^[0-9]{16}$");
-        assertThat(firstTimePin).matches("^[0-9]{4}$");
-
-        // Verify GET /api/v1/applications/{appId}
+        // GET /api/v1/applications/{appId}
         mockMvc.perform(get("/api/v1/applications/{id}", appId).with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.creditScore").value(500))
                 .andExpect(jsonPath("$.card.cardType").value("PLATINUM"))
                 .andExpect(jsonPath("$.card.creditLimit").value(40000));
 
-        // Verify GET /api/v2/customers/{customerId}
+        // GET /api/v2/customers/{customerId}
         mockMvc.perform(get("/api/v2/customers/{id}", customerId).with(jwt()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.identityDocument.documentNumberMasked").value("****4567"));
+                .andExpect(jsonPath("$.documentNumberMasked").value("****4567"));
 
-        // Verify POST /api/v1/applycard/
-        mockMvc.perform(post("/api/v1/applycard/")
+        // POST /api/v1/applycard/
+        String applyBody = mockMvc.perform(post("/api/v1/applycard/")
                         .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new ApplyCardRequest(appId))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.applicationStatus").value("CARD_ISSUED"))
-                .andExpect(jsonPath("$.card.cardType").value("PLATINUM"));
+                .andExpect(jsonPath("$.cardType").value("PLATINUM"))
+                .andReturn().getResponse().getContentAsString();
 
-        // Verify POST /auth/first-time-login rejects wrong documentId
+        JsonNode applyJson = objectMapper.readTree(applyBody);
+        String cardNumber = applyJson.get("cardNumber").asText();
+        String firstTimePin = applyJson.get("firstTimePin").asText();
         String newPin = firstTimePin.equals("5678") ? "9012" : "5678";
+
+        // POST /auth/first-time-login rejects wrong documentId
         mockMvc.perform(post("/auth/first-time-login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 new FirstTimeLoginRequest(cardNumber, firstTimePin, "WRONGDOC", newPin, newPin))))
                 .andExpect(status().isUnauthorized());
 
-        // Verify POST /auth/first-time-login succeeds and audits PIN_GENERATED
+        // POST /auth/first-time-login succeeds and audits PIN_GENERATED
         mockMvc.perform(post("/auth/first-time-login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
@@ -152,16 +144,14 @@ class CreditCardWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.auditEvent").value("PIN_GENERATED"));
 
-        // Verify GET /api/v1/customers/{customerId}/cards shows ACTIVE card
+        // GET /api/v1/customers/{customerId}/cards shows ACTIVE card
         mockMvc.perform(get("/api/v1/customers/{id}/cards", customerId).with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCards").value(1))
                 .andExpect(jsonPath("$.cards[0].status").value("ACTIVE"));
 
-        // Verify audit logs contain PIN_GENERATED
-        mockMvc.perform(get("/api/v1/customers/{id}/audit-logs", customerId).with(jwt()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].eventType").value("PIN_GENERATED"));
+        assertThat(auditLogRepository.findByCustomerIdOrderByCreatedAtDesc(customerId))
+                .anyMatch(a -> "PIN_GENERATED".equals(a.getEventType()));
     }
 
     @Test
@@ -188,7 +178,7 @@ class CreditCardWorkflowIntegrationTest {
                 appId, json.get("applicationNumber").asText(), customerId, "Low Income", "low.income@example.com",
                 50, "CALCULATED", Instant.now()));
 
-        mockMvc.perform(get("/api/v1/applications/{id}/status", appId).with(jwt()))
+        mockMvc.perform(get("/api/v1/applications/{id}", appId).with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.applicationStatus").value("ADDITIONAL_DOCUMENTS_REQUIRED"))
                 .andExpect(jsonPath("$.creditScore").value(50));
@@ -198,15 +188,5 @@ class CreditCardWorkflowIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new ApplyCardRequest(appId))))
                 .andExpect(status().isBadRequest());
-    }
-
-    private String extractValue(String message, String key) {
-        for (String part : message.split("\\|")) {
-            String[] kv = part.split("=", 2);
-            if (kv.length == 2 && kv[0].equals(key)) {
-                return kv[1];
-            }
-        }
-        throw new IllegalArgumentException("Key not found: " + key);
     }
 }

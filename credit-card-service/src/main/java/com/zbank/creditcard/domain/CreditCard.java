@@ -21,48 +21,38 @@ public class CreditCard {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
-    @Column(name = "card_number", nullable = false, length = 255)
-    private String cardNumberEncrypted;
-
-    @Column(name = "card_number_hash", nullable = false, unique = true, length = 64)
-    private String cardNumberHash;
-
-    @Column(name = "card_last4", nullable = false, length = 4)
-    private String cardLast4;
+    @Column(nullable = false, unique = true, length = 16)
+    private String cardNumber;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "card_type", nullable = false, length = 30)
+    @Column(nullable = false, length = 30)
     private CardType cardType;
 
-    @Column(name = "credit_limit", nullable = false, precision = 15, scale = 2)
+    @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal creditLimit;
 
-    @Column(name = "pin", nullable = false, length = 255)
-    private String pinHash;
+    @Column(nullable = false, length = 10)
+    private String pin;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 30)
+    @Column(nullable = false, length = 30)
     private CardStatus status;
 
-    @Column(name = "activated_at")
     private Instant activatedAt;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(nullable = false)
     private Instant createdAt;
 
     protected CreditCard() {}
 
-    public CreditCard(CreditCardApplication application, Customer customer, String cardNumberEncrypted,
-                      String cardNumberHash, String cardLast4, CardType cardType, BigDecimal creditLimit,
-                      String pinHash) {
+    public CreditCard(CreditCardApplication application, Customer customer, String cardNumber,
+                      CardType cardType, BigDecimal creditLimit, String pin) {
         this.application = application;
         this.customer = customer;
-        this.cardNumberEncrypted = cardNumberEncrypted;
-        this.cardNumberHash = cardNumberHash;
-        this.cardLast4 = cardLast4;
+        this.cardNumber = cardNumber;
         this.cardType = cardType;
         this.creditLimit = creditLimit;
-        this.pinHash = pinHash;
+        this.pin = pin;
         this.status = CardStatus.PENDING_ACTIVATION;
         this.createdAt = Instant.now();
     }
@@ -70,22 +60,20 @@ public class CreditCard {
     public UUID getId() { return id; }
     public CreditCardApplication getApplication() { return application; }
     public Customer getCustomer() { return customer; }
-    public String getCardNumberEncrypted() { return cardNumberEncrypted; }
-    public String getCardNumberHash() { return cardNumberHash; }
-    public String getCardLast4() { return cardLast4; }
+    public String getCardNumber() { return cardNumber; }
     public CardType getCardType() { return cardType; }
     public BigDecimal getCreditLimit() { return creditLimit; }
-    public String getPinHash() { return pinHash; }
+    public String getPin() { return pin; }
     public CardStatus getStatus() { return status; }
     public Instant getActivatedAt() { return activatedAt; }
     public Instant getCreatedAt() { return createdAt; }
 
     public String getMaskedCardNumber() {
-        return "XXXX-XXXX-XXXX-" + cardLast4;
+        return "XXXX-XXXX-XXXX-" + cardNumber.substring(cardNumber.length() - 4);
     }
 
-    public void activateWithNewPin(String newPinHash) {
-        this.pinHash = newPinHash;
+    public void activateWithNewPin(String newPin) {
+        this.pin = newPin;
         this.status = CardStatus.ACTIVE;
         this.activatedAt = Instant.now();
     }

@@ -9,6 +9,6 @@ import java.util.UUID;
 
 public interface CreditCardRepository extends JpaRepository<CreditCard, UUID> {
     Optional<CreditCard> findByApplicationId(UUID applicationId);
-    Optional<CreditCard> findByCardNumberHash(String cardNumberHash);
+    Optional<CreditCard> findByCardNumber(String cardNumber);
     List<CreditCard> findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
 }

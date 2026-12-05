@@ -38,25 +38,8 @@ class CardAllocationEngineTest {
     }
 
     @Test
-    void generates16DigitLuhnCardNumberAnd4DigitPin() {
-        String cardNum = engine.generateCardNumber(CardType.PLATINUM);
-        assertThat(cardNum).matches("^[0-9]{16}$");
-        assertThat(isValidLuhn(cardNum)).isTrue();
+    void generates16DigitCardNumberAnd4DigitPin() {
+        assertThat(engine.generateCardNumber(CardType.PLATINUM)).matches("^[0-9]{16}$");
         assertThat(engine.generateFirstTimePin()).matches("^[0-9]{4}$");
-    }
-
-    private boolean isValidLuhn(String num) {
-        int sum = 0;
-        boolean alt = false;
-        for (int i = num.length() - 1; i >= 0; i--) {
-            int n = num.charAt(i) - '0';
-            if (alt) {
-                n *= 2;
-                if (n > 9) n -= 9;
-            }
-            sum += n;
-            alt = !alt;
-        }
-        return sum % 10 == 0;
     }
 }

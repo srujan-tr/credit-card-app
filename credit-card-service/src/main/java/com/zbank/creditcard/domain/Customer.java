@@ -1,6 +1,7 @@
 package com.zbank.creditcard.domain;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -13,37 +14,61 @@ public class Customer {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "first_name", nullable = false, length = 100)
+    @Column(nullable = false, length = 100)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 100)
+    @Column(nullable = false, length = 100)
     private String lastName;
 
-    @Column(name = "email", nullable = false, unique = true, length = 150)
+    @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(name = "phone_number", nullable = false, unique = true, length = 15)
+    @Column(nullable = false, unique = true, length = 15)
     private String phoneNumber;
 
-    @Column(name = "date_of_birth", nullable = false)
+    @Column(nullable = false)
     private LocalDate dateOfBirth;
 
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+    @Column(nullable = false, length = 150)
+    private String employerName;
 
-    @Column(name = "updated_at")
-    private Instant updatedAt;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private EmploymentType employmentType;
+
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal annualSalary;
+
+    @Column(nullable = false, length = 10)
+    private String currency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private DocumentType documentType;
+
+    @Column(nullable = false, length = 100)
+    private String documentNumber;
+
+    @Column(nullable = false)
+    private Instant createdAt;
 
     protected Customer() {}
 
-    public Customer(String firstName, String lastName, String email, String phoneNumber, LocalDate dateOfBirth) {
+    public Customer(String firstName, String lastName, String email, String phoneNumber, LocalDate dateOfBirth,
+                    String employerName, EmploymentType employmentType, BigDecimal annualSalary, String currency,
+                    DocumentType documentType, String documentNumber) {
         this.firstName = firstName.trim();
         this.lastName = lastName.trim();
         this.email = email.trim().toLowerCase();
         this.phoneNumber = phoneNumber.trim();
         this.dateOfBirth = dateOfBirth;
+        this.employerName = employerName.trim();
+        this.employmentType = employmentType;
+        this.annualSalary = annualSalary;
+        this.currency = (currency == null || currency.isBlank()) ? "USD" : currency.trim().toUpperCase();
+        this.documentType = documentType;
+        this.documentNumber = documentNumber.trim().toUpperCase();
         this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
     }
 
     public UUID getId() { return id; }
@@ -52,6 +77,16 @@ public class Customer {
     public String getEmail() { return email; }
     public String getPhoneNumber() { return phoneNumber; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }
+    public String getEmployerName() { return employerName; }
+    public EmploymentType getEmploymentType() { return employmentType; }
+    public BigDecimal getAnnualSalary() { return annualSalary; }
+    public String getCurrency() { return currency; }
+    public DocumentType getDocumentType() { return documentType; }
+    public String getDocumentNumber() { return documentNumber; }
     public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
+
+    public String getDocumentNumberMasked() {
+        if (documentNumber.length() <= 4) return "****";
+        return "*".repeat(documentNumber.length() - 4) + documentNumber.substring(documentNumber.length() - 4);
+    }
 }

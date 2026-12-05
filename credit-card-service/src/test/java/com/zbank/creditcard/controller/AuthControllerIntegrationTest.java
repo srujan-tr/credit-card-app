@@ -1,7 +1,6 @@
 package com.zbank.creditcard.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zbank.creditcard.dto.AuthRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -25,32 +24,24 @@ class AuthControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
-    void registersUserAndIssuesValidJwtToken() throws Exception {
-        var req = new AuthRequest("zbank_tester", "StrongPass123");
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.tokenType").value("Bearer"));
+    void issuesValidJwtForConfiguredCredentials() throws Exception {
+        var req = new AuthController.TokenRequest("admin", "admin123");
 
         mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"));
     }
 
     @Test
-    void rejectsInvalidCredentialsAndShortPasswords() throws Exception {
-        var bad = new AuthRequest("ab", "123");
+    void rejectsWrongCredentials() throws Exception {
+        var bad = new AuthController.TokenRequest("admin", "wrong");
 
-        mockMvc.perform(post("/api/v1/auth/register")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(bad)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.username").exists())
-                .andExpect(jsonPath("$.fieldErrors.password").exists());
+                .andExpect(status().isUnauthorized());
     }
 }

@@ -19,18 +19,15 @@ public final class CardDtos {
             UUID applicationId
     ) {}
 
-    public record IssuedCardInfo(
-            UUID cardId,
-            String cardNumber,
-            CardType cardType,
-            BigDecimal creditLimit,
-            CardStatus status
-    ) {}
-
     public record ApplyCardResponse(
             UUID applicationId,
             ApplicationStatus applicationStatus,
-            IssuedCardInfo card,
+            UUID cardId,
+            String cardNumber,
+            String firstTimePin,
+            CardType cardType,
+            BigDecimal creditLimit,
+            CardStatus status,
             String message
     ) {}
 

@@ -4,15 +4,13 @@ import com.zbank.creditcard.domain.CardType;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.security.SecureRandom;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.IntPredicate;
 
 @Component
 public class CardAllocationEngine {
-
-    private final SecureRandom random = new SecureRandom();
 
     public record AllocationDecision(CardType cardType, BigDecimal creditLimit) {}
 
@@ -32,33 +30,16 @@ public class CardAllocationEngine {
     }
 
     public String generateCardNumber(CardType cardType) {
-        String bin = switch (cardType) {
-            case PLATINUM -> "453201";
-            case GOLD -> "542523";
-            case VISA -> "411111";
+        String prefix = switch (cardType) {
+            case PLATINUM -> "4532";
+            case GOLD -> "5425";
+            case VISA -> "4111";
         };
-        StringBuilder sb = new StringBuilder(bin);
-        for (int i = 0; i < 9; i++) {
-            sb.append(random.nextInt(10));
-        }
-        sb.append(computeLuhnCheckDigit(sb.toString()));
-        return sb.toString();
+        long suffix = ThreadLocalRandom.current().nextLong(100_000_000_000L, 999_999_999_999L);
+        return prefix + suffix;
     }
 
     public String generateFirstTimePin() {
-        return String.format("%04d", 1000 + random.nextInt(9000));
-    }
-
-    private int computeLuhnCheckDigit(String first15) {
-        int sum = 0;
-        for (int i = 0; i < first15.length(); i++) {
-            int digit = first15.charAt(first15.length() - 1 - i) - '0';
-            if (i % 2 == 0) {
-                digit *= 2;
-                if (digit > 9) digit -= 9;
-            }
-            sum += digit;
-        }
-        return (10 - (sum % 10)) % 10;
+        return String.valueOf(ThreadLocalRandom.current().nextInt(1000, 10000));
     }
 }

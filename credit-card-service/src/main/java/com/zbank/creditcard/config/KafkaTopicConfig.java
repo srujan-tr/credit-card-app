@@ -20,9 +20,4 @@ public class KafkaTopicConfig {
     NewTopic creditScoreResultsTopic() {
         return TopicBuilder.name(KafkaTopics.CREDIT_SCORE_RESULTS).partitions(1).replicas(1).build();
     }
-
-    @Bean
-    NewTopic notificationEventsTopic() {
-        return TopicBuilder.name(KafkaTopics.NOTIFICATION_EVENTS).partitions(1).replicas(1).build();
-    }
 }

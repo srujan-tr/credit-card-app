@@ -1,10 +1,6 @@
 package com.zbank.creditcard.dto;
 
-import com.zbank.creditcard.domain.ApplicationStatus;
-import com.zbank.creditcard.domain.CardStatus;
-import com.zbank.creditcard.domain.CardType;
-import com.zbank.creditcard.domain.DocumentType;
-import com.zbank.creditcard.domain.EmploymentType;
+import com.zbank.creditcard.domain.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,16 +17,7 @@ public final class ApplicationDtos {
             String applicationNumber,
             UUID customerId,
             ApplicationStatus applicationStatus,
-            Integer creditScore,
             String message
-    ) {}
-
-    public record ApplicationStatusResponse(
-            UUID applicationId,
-            String applicationNumber,
-            ApplicationStatus applicationStatus,
-            Integer creditScore,
-            String rejectionReason
     ) {}
 
     public record ApplicationDetailsResponse(
@@ -39,9 +26,7 @@ public final class ApplicationDtos {
             ApplicationStatus applicationStatus,
             String rejectionReason,
             Instant submittedAt,
-            Instant processedAt,
             CustomerSummary customer,
-            EmploymentSummary employment,
             Integer creditScore,
             CardSummary card
     ) {}
@@ -52,13 +37,6 @@ public final class ApplicationDtos {
             String lastName,
             String email,
             String phoneNumber
-    ) {}
-
-    public record EmploymentSummary(
-            String employerName,
-            EmploymentType employmentType,
-            BigDecimal annualSalary,
-            String currency
     ) {}
 
     public record CardSummary(
@@ -77,11 +55,6 @@ public final class ApplicationDtos {
             int totalCards
     ) {}
 
-    public record IdentityDocumentMasked(
-            DocumentType documentType,
-            String documentNumberMasked
-    ) {}
-
     public record CustomerDetailsResponse(
             UUID customerId,
             String firstName,
@@ -89,8 +62,12 @@ public final class ApplicationDtos {
             String email,
             String phoneNumber,
             LocalDate dateOfBirth,
-            EmploymentSummary employment,
-            IdentityDocumentMasked identityDocument,
+            String employerName,
+            EmploymentType employmentType,
+            BigDecimal annualSalary,
+            String currency,
+            DocumentType documentType,
+            String documentNumberMasked,
             Instant createdAt
     ) {}
 }
