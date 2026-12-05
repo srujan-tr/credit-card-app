@@ -34,12 +34,8 @@ spring:
 bureau:
   base-url: ${CREDIT_BUREAU_BASE_URL:http://localhost:8084}
 
-security:
-  jwt:
-    secret: ${JWT_SECRET:ZBankHackathonSuperSecretSigningKey2026MustBeAtLeast32BytesLong!}
-
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health
