@@ -1,7 +1,6 @@
 package com.zbank.notification.service;
 
 import com.zbank.common.events.CreditScoreResultEvent;
-import com.zbank.common.events.NotificationEvent;
 import com.zbank.common.kafka.KafkaTopics;
 import com.zbank.notification.domain.NotificationRecord;
 import com.zbank.notification.repository.NotificationRepository;
@@ -45,25 +44,7 @@ public class NotificationHandler {
                 Instant.now()
         ));
 
-        log.info("Dispatched notification [{}] to {}: {}", saved.getEventType(), saved.getRecipientEmail(), saved.getSubject());
-        return saved;
-    }
-
-    @KafkaListener(topics = KafkaTopics.NOTIFICATION_EVENTS, groupId = "${spring.kafka.consumer.group-id}")
-    @Transactional
-    public NotificationRecord handleNotificationEvent(NotificationEvent event) {
-        NotificationRecord saved = repository.save(new NotificationRecord(
-                event.applicationId(),
-                event.customerId(),
-                event.recipientEmail(),
-                event.eventType(),
-                event.subject(),
-                event.message(),
-                "SENT",
-                Instant.now()
-        ));
-
-        log.info("Dispatched notification [{}] to {}: {}", saved.getEventType(), saved.getRecipientEmail(), saved.getSubject());
+        log.info("Notified {}: {}", saved.getRecipientEmail(), saved.getSubject());
         return saved;
     }
 
@@ -73,7 +54,7 @@ public class NotificationHandler {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationRecord> findByCustomerId(UUID customerId) {
-        return repository.findByCustomerIdOrderByCreatedAtDesc(customerId);
+    public List<NotificationRecord> findAll() {
+        return repository.findAll();
     }
 }

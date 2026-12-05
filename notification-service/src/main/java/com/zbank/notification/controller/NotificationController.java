@@ -17,13 +17,8 @@ public class NotificationController {
         this.handler = handler;
     }
 
-    @GetMapping("/application/{applicationId}")
-    public List<NotificationRecord> byApplication(@PathVariable UUID applicationId) {
-        return handler.findByApplicationId(applicationId);
-    }
-
-    @GetMapping("/customer/{customerId}")
-    public List<NotificationRecord> byCustomer(@PathVariable UUID customerId) {
-        return handler.findByCustomerId(customerId);
+    @GetMapping
+    public List<NotificationRecord> list(@RequestParam(required = false) UUID applicationId) {
+        return applicationId != null ? handler.findByApplicationId(applicationId) : handler.findAll();
     }
 }
